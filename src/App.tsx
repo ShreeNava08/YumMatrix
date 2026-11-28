@@ -181,7 +181,7 @@ export default function App() {
       `🏆 ${label}: ${formatRupee(cheapestRow.total)} final payable${save > 0 ? ` · save ${formatRupee(save)}` : ""}`,
       `Coupon ${coupon} · ETA ${cheapestRow.etaMinutes} min · ${cheapestRow.rating.toFixed(1)}★`,
       `Menu markup +${Math.max(...rows.map((row) => row.markupPct))}% on aggregators — YumMatrix compares all 4.`,
-      `Compare yours: https://cravecheck-vxfdoaiz.manus.space`,
+      `Compare yours: https://yummatrix-vxfdoaiz.manus.space`,
     ].join("\n");
   }, [cheapestRow, dish.name, effectiveDish, profile.label, rows, worstTotal]);
 
