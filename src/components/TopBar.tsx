@@ -24,19 +24,7 @@ interface TopBarProps {
 export function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 40 40">
-        <defs>
-          <linearGradient id="ym-mark" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#FF7A45" />
-            <stop offset="100%" stopColor="#FF5A1F" />
-          </linearGradient>
-        </defs>
-        <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#ym-mark)" />
-        <path d="M11 11l6.5 9.5V29h5v-8.5L29 11h-5.4l-3.6 5.6L16.4 11z" fill="#fff" />
-        <circle cx="12" cy="31.5" r="1.6" fill="#fff" opacity=".9" />
-        <circle cx="20" cy="31.5" r="1.6" fill="#fff" opacity=".6" />
-        <circle cx="28" cy="31.5" r="1.6" fill="#fff" opacity=".35" />
-      </svg>
+      <img src="/logo.png" alt="YumMatrix logo" width={44} height={44} />
     </span>
   );
 }

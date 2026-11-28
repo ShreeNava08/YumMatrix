@@ -131,6 +131,7 @@ for (const needle of [
   "Saved by users today",
   "₹1,450",
   "Copy Deal to Share",
+  "src=\"/logo.png\"",
 ]) {
   check(`render contains "${needle}"`, html.includes(needle));
 }

@@ -9,7 +9,7 @@ membership toggles, live ETA and kitchen load, plus quality, portion and packagi
 
 ## Features
 
-- Light "premium consumer-tech" design (Stripe/Apple inspired): warm porcelain base, soft ambient
+- Supplied YumMatrix emblem used as the header mark, favicon and platform logo. Light "premium consumer-tech" design (Stripe/Apple inspired): warm porcelain base, soft ambient
   gradient blobs that shift as you interact, floating top nav and a pulsing live-engine status pill.
 - Unified location + dish search pill with free-text locations, a GPS "Detect current location" button
   and a browsable 16-dish catalog (shown on focus, filtered live, keyboard navigable) plus a universal
