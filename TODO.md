@@ -27,3 +27,12 @@
 - [x] Ultra-clean modern dark-mode SaaS dashboard with vibrant orange, emerald green and red alert badges that reads clearly on a big screen.
 - [x] Every toggle, preset dish and sort filter works smoothly with transition animations (animated prices and FLIP card reordering).
 - [x] Dev preview running on port 3000; static build configured; checkpoint saved and site published.
+
+## 6. Midnight & Saffron upgrade
+- [x] Free-text Location Input Bar (default "HSR Layout, Bengaluru") replacing the 5-location dropdown.
+- [x] "📍 Detect Current Location" button using the Geolocation API, with instant fallback to "27th Main, HSR Layout, Bengaluru" when permission is blocked; ETAs and surge recalculate on every location change.
+- [x] Unlimited custom dish search: keep the 4 presets and generate varied prices, markups and ETAs for any typed dish (Cold Coffee, Paneer Butter Masala, Burger…) across all four platforms.
+- [x] Midnight & Saffron theme: #0A0D14 obsidian background, #131824 glassmorphic cards with 1px borders, #FF6B00 orange accents, #10B981 emerald savings, #EF4444 crimson markup warnings.
+- [x] #1 card gets a glowing emerald border and a "🏆 BEST DEAL — SAVE ₹X" badge.
+- [x] Huge bold final net payable price with a collapsible itemised breakdown (base vs dine-in, coupon, membership, delivery, packaging, platform fee, GST, surge, total).
+- [x] Sort tabs: "Lowest Final Price", "Fastest Delivery", "Highest Quality Score", with smooth membership-triggered transitions.
