@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TopBar } from "./components/TopBar";
-import { VerdictBanner } from "./components/VerdictBanner";
+import { KpiStrip } from "./components/KpiStrip";
 import { PlatformCard } from "./components/PlatformCard";
 import { CartOptimizer } from "./components/CartOptimizer";
 import type { CartMode } from "./components/CartOptimizer";
@@ -12,6 +12,7 @@ import {
   priceDish,
   sortRows,
   splitCartSavings,
+  valueScorePct,
 } from "./lib/pricing";
 import type { SortMode } from "./lib/pricing";
 import { locationProfile } from "./lib/generate";
@@ -29,6 +30,7 @@ const SORT_OPTIONS: { id: SortMode; label: string; hint: string }[] = [
 ];
 
 export type GpsState = "idle" | "locating" | "detected" | "fallback";
+type Flash = "sky" | "mint" | null;
 
 export default function App() {
   const [location, setLocation] = useState(DEFAULT_LOCATION);
@@ -37,14 +39,53 @@ export default function App() {
   const [memberships, setMemberships] = useState<Memberships>({
     swiggyOne: false,
     zomatoGold: false,
-    cheesyRewards: false,
+    eatClub: false,
   });
   const [sortMode, setSortMode] = useState<SortMode>("cheapest");
   const [cartMode, setCartMode] = useState<CartMode>("single");
   const [ordersPerMonth, setOrdersPerMonth] = useState(12);
+  const [flash, setFlash] = useState<Flash>(null);
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [active, setActive] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const profile = useMemo(() => locationProfile(location), [location]);
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    let timer = 0;
+    const onActivity = () => {
+      setActive(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setActive(false), 2600);
+    };
+    window.addEventListener("pointerdown", onActivity);
+    window.addEventListener("keydown", onActivity);
+    return () => {
+      window.removeEventListener("pointerdown", onActivity);
+      window.removeEventListener("keydown", onActivity);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 3400);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
+
+  const membershipsOn = memberships.swiggyOne || memberships.zomatoGold || memberships.eatClub;
+  const ambientMode = flash ?? (membershipsOn ? "mint" : "warm");
 
   const effectiveDish = useMemo<Dish>(() => {
     const zomato = dish.offers.zomato;
@@ -78,36 +119,27 @@ export default function App() {
 
   useFlip(gridRef, `${sortMode}-${dish.id}-${location}`);
 
-  const membershipTip = useMemo(() => {
-    const options: { key: MembershipKey; label: string }[] = [
-      { key: "swiggyOne", label: "Swiggy One" },
-      { key: "zomatoGold", label: "Zomato Gold" },
-      { key: "cheesyRewards", label: "Domino's Cheesy Rewards" },
-    ];
-    let best: { label: string; saving: number } | null = null;
-    options.forEach((option) => {
-      if (memberships[option.key]) return;
-      const trial = priceDish(effectiveDish, { ...memberships, [option.key]: true }, profile.factor);
-      const saving = cheapestRow.total - cheapest(trial).total;
-      if (saving > 0 && (!best || saving > best.saving)) {
-        best = { label: option.label, saving };
-      }
-    });
-    return best;
-  }, [effectiveDish, memberships, profile.factor, cheapestRow.total]);
-
-  const toggleMembership = (key: MembershipKey) =>
-    setMemberships((prev) => ({ ...prev, [key]: !prev[key] }));
-
   const handleLocationChange = (value: string) => {
     setLocation(value);
     setGpsState("idle");
+    setFlash("sky");
+  };
+
+  const handleDishSelect = (next: Dish) => {
+    setDish(next);
+    setFlash("sky");
+  };
+
+  const toggleMembership = (key: MembershipKey) => {
+    setMemberships((prev) => ({ ...prev, [key]: !prev[key] }));
+    setFlash("mint");
   };
 
   const detectLocation = () => {
     const fallback = () => {
       setLocation(GPS_FALLBACK);
       setGpsState("fallback");
+      setFlash("sky");
     };
     if (!("geolocation" in navigator)) {
       fallback();
@@ -117,10 +149,9 @@ export default function App() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        setLocation(
-          `Detected · ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E, Bengaluru`,
-        );
+        setLocation(`Detected · ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E, Bengaluru`);
         setGpsState("detected");
+        setFlash("sky");
       },
       fallback,
       { timeout: 6000, maximumAge: 60000 },
@@ -132,7 +163,12 @@ export default function App() {
 
   return (
     <div className="shell">
-      <div className="ambient" aria-hidden="true" />
+      <div className={`ambient ambient-${ambientMode}`} aria-hidden="true">
+        <span className="blob blob-1" />
+        <span className="blob blob-2" />
+        <span className="blob blob-3" />
+      </div>
+
       <TopBar
         location={location}
         gpsState={gpsState}
@@ -140,9 +176,11 @@ export default function App() {
         onDetectLocation={detectLocation}
         presets={DISHES}
         dish={dish}
-        onDishSelect={setDish}
+        onDishSelect={handleDishSelect}
         memberships={memberships}
         onToggleMembership={toggleMembership}
+        online={online}
+        active={active}
       />
 
       <main>
@@ -172,11 +210,10 @@ export default function App() {
           </div>
         </section>
 
-        <VerdictBanner
+        <KpiStrip
           rows={rows}
           cheapestRow={cheapestRow}
           fastestRow={fastestRow}
-          membershipTip={membershipTip}
           location={profile.label}
         />
 
@@ -218,6 +255,7 @@ export default function App() {
                 isFastest={row.platform === fastestRow.platform}
                 isBestValue={row.platform === bestValueRow.platform}
                 worstTotal={worstTotal}
+                valuePct={valueScorePct(rows, row)}
               />
             );
           })}
@@ -236,7 +274,7 @@ export default function App() {
 
         <footer className="foot">
           <span>
-            CraveCheck · {profile.label} · pricing snapshot modelled on Swiggy, Zomato, brand apps
+            YumMatrix · {profile.label} · pricing snapshot modelled on Swiggy, Zomato, brand apps
             and ONDC/Magicpin listings.
           </span>
           <span>Demo data for evaluation · not affiliated with the platforms shown.</span>

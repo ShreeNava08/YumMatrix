@@ -1,9 +1,9 @@
-# CraveCheck — ToDo
+# YumMatrix — ToDo
 
 ## 1. Smart top bar
 - [x] Location selector set to "HSR Layout, Bengaluru" (plus four other Bengaluru areas that scale delivery fees and ETAs).
 - [x] Dish search bar with 4 clickable presets: "Margherita Pizza", "Hyderabadi Chicken Biryani", "Paneer Tikka Roll", "Ghee Roast Masala Dosa".
-- [x] Membership toggles (Swiggy One, Zomato Gold, Domino's Cheesy Rewards) that dynamically recalculate delivery fees and discounts when clicked.
+- [x] Membership toggles (Swiggy One, Zomato Gold, EatClub) that dynamically recalculate delivery fees and discounts when clicked.
 
 ## 2. 4-platform side-by-side comparison grid
 - [x] Compare Swiggy, Zomato, Direct Restaurant App and ONDC / Magicpin.
@@ -20,7 +20,7 @@
 
 ## 4. Cart optimizer & savings calculator
 - [x] Quick toggle for "Single Order vs. Split Cart Savings".
-- [x] Slider/counter showing monthly (and yearly) savings from using CraveCheck.
+- [x] Slider/counter showing monthly (and yearly) savings from using YumMatrix.
 - [x] Direct "Order Best Deal →" button on each platform card and in the optimizer.
 
 ## 5. UI and delivery
@@ -36,3 +36,12 @@
 - [x] #1 card gets a glowing emerald border and a "🏆 BEST DEAL — SAVE ₹X" badge.
 - [x] Huge bold final net payable price with a collapsible itemised breakdown (base vs dine-in, coupon, membership, delivery, packaging, platform fee, GST, surge, total).
 - [x] Sort tabs: "Lowest Final Price", "Fastest Delivery", "Highest Quality Score", with smooth membership-triggered transitions.
+
+## 7. YumMatrix light redesign (Stripe/Apple inspired)
+- [x] Renamed the product from CraveCheck to YumMatrix across logo, header branding, page title, favicon and docs; dark theme removed.
+- [x] Light mode: #FAF9F6 warm porcelain base with soft blurred ambient gradient blobs (peach #FFF1E6, mint #ECFDF5 when savings unlock, sky #F0F9FF) that transition on search, GPS and membership changes.
+- [x] Pulsing "● YumMatrix Live Engine Active" status pill in the header.
+- [x] Palette: white cards with 0 10px 30px rgba(0,0,0,0.05) shadows and #E5E7EB borders, #111827/#4B5563 typography, #FF5A1F orange, #059669 emerald, #E11D48 coral.
+- [x] Bento layout: floating nav (brand, unified location + search pill with GPS, membership pills) and a 3-card executive summary strip (best overall deal, fastest delivery, fake discount alert).
+- [x] 4-column grid: emerald top accent bar and #F0FDF4 tint on the winner, 32px bold final payable price, clean fee list, value score progress bar, generous whitespace.
+- [x] Membership option "EatClub" replaces Domino's Cheesy Rewards; sort mode "highest quality score" replaces the old value sort.

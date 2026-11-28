@@ -106,6 +106,15 @@ export function bestValue(rows: PriceBreakdown[]): PriceBreakdown {
   return rows.reduce((best, row) => (row.valueScore < best.valueScore ? row : best));
 }
 
+/** Normalises value scores to a 45–100 display scale (100 = best overall). */
+export function valueScorePct(rows: PriceBreakdown[], row: PriceBreakdown): number {
+  const scores = rows.map((item) => item.valueScore);
+  const min = Math.min(...scores);
+  const max = Math.max(...scores);
+  if (max - min < 0.5) return 92;
+  return Math.round(100 - ((row.valueScore - min) / (max - min)) * 55);
+}
+
 export type SortMode = "cheapest" | "fastest" | "quality";
 
 export function sortRows(rows: PriceBreakdown[], mode: SortMode): PriceBreakdown[] {

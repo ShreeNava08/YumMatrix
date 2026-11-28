@@ -1,19 +1,23 @@
-# CraveCheck
+# YumMatrix
 
 Order intelligence for Bengaluru: one dish, four delivery platforms, the real net price.
 
-CraveCheck compares Swiggy, Zomato, a restaurant's direct app and ONDC/Magicpin side by side for a
+YumMatrix compares Swiggy, Zomato, a restaurant's direct app and ONDC/Magicpin side by side for a
 dish in HSR Layout. It shows the menu price against the true dine-in price (with a red markup alert),
 the full fee stack (delivery, packaging, platform fee, GST, surge), the net payable after coupons and
 membership toggles, live ETA and kitchen load, plus quality, portion and packaging scores.
 
 ## Features
 
-- Smart top bar with an area selector, a dish search with four presets, and Swiggy One / Zomato Gold /
-  Domino's Cheesy Rewards toggles that instantly reprice every platform.
-- Four-card comparison grid with fee breakdowns, markup badges, ETA and kitchen-load chips.
-- Sort filters (cheapest, fastest, best value) with animated card reordering.
-- Smart Order Verdict banner: cheapest, fastest, surge/wait advisor and membership tip.
+- Light "premium consumer-tech" design (Stripe/Apple inspired): warm porcelain base, soft ambient
+  gradient blobs that shift as you interact, floating top nav and a pulsing live-engine status pill.
+- Unified location + dish search pill with free-text locations, a GPS "Detect current location" button
+  and unlimited custom dish search alongside four presets.
+- Swiggy One / Zomato Gold / EatClub membership toggles that instantly reprice every platform.
+- Executive summary bento strip: best overall deal, fastest delivery, fake discount alert.
+- Spacious four-card comparison grid with markup badges, fee breakdowns, value score bars, ETA and
+  kitchen-load chips.
+- Sort filters (lowest final price, fastest delivery, highest quality score) with animated reordering.
 - Cart optimizer with a Single Order / Split Cart toggle, orders-per-month slider and monthly and
   yearly savings.
 - "Order Best Deal" links on every card and in the optimizer.
@@ -34,11 +38,13 @@ src/
   types.ts                 platform, membership and pricing types
   data/dishes.ts           simulated HSR Layout pricing snapshots per dish
   lib/pricing.ts           fee, coupon, membership and split-cart calculations
+  lib/generate.ts          seeded generator for custom dishes and locations
   lib/flip.ts              FLIP reorder animation and animated rupee counter
-  components/TopBar.tsx    location, search presets, membership toggles
-  components/VerdictBanner.tsx
+  components/TopBar.tsx    floating nav, location/search pill, membership toggles
+  components/KpiStrip.tsx  executive summary KPI cards
   components/PlatformCard.tsx
   components/CartOptimizer.tsx
+  styles.css               light theme tokens, ambient background, card styles
 scripts/smoke.tsx          SSR render + pricing assertions
 ```
 

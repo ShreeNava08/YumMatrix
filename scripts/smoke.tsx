@@ -5,7 +5,7 @@ import { priceDish, cheapest, fastest, splitCartSavings, sortRows } from "../src
 import { generateDish, locationProfile } from "../src/lib/generate";
 import type { Memberships } from "../src/types";
 
-const none: Memberships = { swiggyOne: false, zomatoGold: false, cheesyRewards: false };
+const none: Memberships = { swiggyOne: false, zomatoGold: false, eatClub: false };
 const failures: string[] = [];
 const check = (name: string, ok: boolean, detail = "") => {
   if (!ok) failures.push(`${name} ${detail}`);
@@ -41,11 +41,11 @@ check("Swiggy One waives delivery", swiggyOne.freeDeliveryApplied && swiggyOne.d
 check("Swiggy One lowers net payable", swiggyOne.total < swiggyBase.total, `${swiggyBase.total} -> ${swiggyOne.total}`);
 const zomatoGold = priceDish(pizza, { ...none, zomatoGold: true }).find((r) => r.platform === "zomato")!;
 check("Zomato Gold lowers net payable", zomatoGold.total < base.find((r) => r.platform === "zomato")!.total);
-const cheesy = priceDish(pizza, { ...none, cheesyRewards: true }).find((r) => r.platform === "direct")!;
-check("Cheesy Rewards discounts direct app", cheesy.membershipDiscount > 0);
+const cheesy = priceDish(pizza, { ...none, eatClub: true }).find((r) => r.platform === "direct")!;
+check("EatClub discounts direct app", cheesy.membershipDiscount > 0);
 
-const biryaniCheesy = priceDish(DISHES[1], { ...none, cheesyRewards: true }).find((r) => r.platform === "direct")!;
-check("Cheesy Rewards N/A off Domino's", biryaniCheesy.membershipDiscount === 0);
+const biryaniCheesy = priceDish(DISHES[1], { ...none, eatClub: true }).find((r) => r.platform === "direct")!;
+check("EatClub N/A off Domino's", biryaniCheesy.membershipDiscount === 0);
 
 const sortedFast = sortRows(base, "fastest");
 check("Fastest sort ascending", sortedFast.every((r, i) => i === 0 || sortedFast[i - 1].etaMinutes <= r.etaMinutes));
@@ -88,23 +88,26 @@ check("Empty location falls back", locationProfile("   ").label === "HSR Layout,
 
 const html = renderToStaticMarkup(<App />);
 for (const needle of [
-  "Smart Order Verdict",
-  "Detect Current Location",
+  "YumMatrix",
+  "Live Engine",
+  "Detect current location",
   "HSR Layout, Bengaluru",
   "Search any dish",
   "Menu Markup +",
-  "BEST DEAL",
-  "Fee breakdown",
+  "Best deal",
+  "Best overall deal",
+  "Fastest delivery",
+  "Fake discount alert",
+  "Final payable",
+  "Value score",
   "Lowest Final Price",
   "Fastest Delivery",
   "Highest Quality Score",
   "Order Best Deal",
   "Swiggy One",
   "Zomato Gold",
+  "EatClub",
   "Split Cart Savings",
-  "Peak Rush",
-  "Spill-Proof",
-  "Final net payable",
 ]) {
   check(`render contains "${needle}"`, html.includes(needle));
 }

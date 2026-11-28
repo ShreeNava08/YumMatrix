@@ -138,7 +138,7 @@ export function CartOptimizer({
         </div>
 
         <div className="opt-panel opt-total">
-          <span className="eyebrow">CraveCheck saves you</span>
+          <span className="eyebrow">YumMatrix saves you</span>
           <strong className="big-saving">{formatRupee(monthly)}</strong>
           <span className="per-month">per month · {formatRupee(yearly)} per year</span>
           <div className="opt-chips">

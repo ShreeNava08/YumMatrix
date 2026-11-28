@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { PlatformMeta, PlatformOffer, PriceBreakdown } from "../types";
 import { formatRupee } from "../lib/pricing";
 import { useAnimatedNumber } from "../lib/flip";
@@ -12,6 +11,7 @@ interface PlatformCardProps {
   isFastest: boolean;
   isBestValue: boolean;
   worstTotal: number;
+  valuePct: number;
 }
 
 export function PlatformCard({
@@ -23,8 +23,8 @@ export function PlatformCard({
   isFastest,
   isBestValue,
   worstTotal,
+  valuePct,
 }: PlatformCardProps) {
-  const [open, setOpen] = useState(true);
   const total = useAnimatedNumber(row.total);
   const markup = row.markupPct;
   const inflated = markup >= 5;
@@ -38,11 +38,7 @@ export function PlatformCard({
       style={{ ["--tint" as string]: meta.tint }}
       aria-label={`${meta.label} offer`}
     >
-      {isCheapest && (
-        <div className="best-banner">
-          <span aria-hidden="true">🏆</span> BEST DEAL — SAVE {formatRupee(savings)}
-        </div>
-      )}
+      <span className="card-accent" aria-hidden="true" />
 
       <header className="card-head">
         <div className="card-identity">
@@ -56,24 +52,24 @@ export function PlatformCard({
       </header>
 
       <div className="card-flags">
-        {isFastest && <span className="flag flag-orange">Fastest</span>}
+        {isCheapest && <span className="flag flag-emerald">🏆 Best deal</span>}
+        {isFastest && <span className="flag flag-orange">⚡ Fastest</span>}
         {isBestValue && !isCheapest && <span className="flag flag-violet">Best value</span>}
-        {inflated && (
-          <span className="flag flag-red" title="Aggregator menu is priced above the counter">
-            Fake Discount · Menu Markup +{markup}%
-          </span>
-        )}
+        {inflated && <span className="flag flag-coral">Menu Markup +{markup}%</span>}
       </div>
 
       <div className="card-price">
-        <span className="price-label">Final net payable</span>
+        <span className="price-label">Final payable</span>
         <strong className="price-value">{formatRupee(total)}</strong>
-        <div className="price-meta">
-          <span className="price-was">
-            Menu base {row.total < row.menuPrice ? <s>{formatRupee(row.menuPrice)}</s> : formatRupee(row.menuPrice)}
-          </span>
-          <span className="price-dinein">Dine-in {formatRupee(row.dineInPrice)}</span>
-        </div>
+        <span className="price-save">
+          {savings > 0 ? (
+            <>
+              Save <b>{formatRupee(savings)}</b> vs priciest platform
+            </>
+          ) : (
+            <span className="price-costliest">Most expensive today</span>
+          )}
+        </span>
       </div>
 
       <div className="dinein">
@@ -81,106 +77,71 @@ export function PlatformCard({
           <span>
             Menu <b>{formatRupee(row.menuPrice)}</b>
           </span>
-          <span className="arrow">vs</span>
-          <span>
-            True dine-in <b>{formatRupee(row.dineInPrice)}</b>
-          </span>
-        </div>
-        <div className="markup-bar" aria-hidden="true">
-          <span
-            className={`markup-fill ${inflated ? "hot" : "cool"}`}
-            style={{ width: `${Math.min(100, Math.max(6, markup * 3))}%` }}
-          />
+          <span className="dinein-tag">Dine-in {formatRupee(row.dineInPrice)}</span>
         </div>
       </div>
 
-      <button
-        type="button"
-        className={`breakdown-toggle ${open ? "open" : ""}`}
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-      >
-        <span>Fee breakdown</span>
-        <span className="toggle-hint">
-          {open ? "Hide" : `${formatRupee(row.couponDiscount)} coupon applied`}
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" />
-          </svg>
-        </span>
-      </button>
+      <ul className="fees">
+        <li>
+          <span>Base price</span>
+          <b>{formatRupee(row.menuPrice)}</b>
+        </li>
+        <li className="good">
+          <span>
+            Coupon <code>{offer.coupon.code}</code>
+          </span>
+          <b>{row.couponDiscount > 0 ? `−${formatRupee(row.couponDiscount)}` : "—"}</b>
+        </li>
+        {row.membershipDiscount > 0 && (
+          <li className="good">
+            <span>Membership</span>
+            <b>−{formatRupee(row.membershipDiscount)}</b>
+          </li>
+        )}
+        <li>
+          <span>Delivery</span>
+          <b>
+            {row.freeDeliveryApplied ? (
+              <>
+                <s>{formatRupee(Math.round(offer.deliveryFee))}</s> <span className="free">FREE</span>
+              </>
+            ) : (
+              formatRupee(row.deliveryFee)
+            )}
+          </b>
+        </li>
+        <li>
+          <span>Packaging</span>
+          <b>{formatRupee(row.packagingFee)}</b>
+        </li>
+        <li>
+          <span>Platform fee</span>
+          <b>{formatRupee(row.platformFee)}</b>
+        </li>
+        <li>
+          <span>GST ({offer.gstRate}%)</span>
+          <b>{formatRupee(row.gst)}</b>
+        </li>
+        {row.surge > 0 && (
+          <li className="bad">
+            <span>{offer.surge?.label}</span>
+            <b>+{formatRupee(row.surge)}</b>
+          </li>
+        )}
+        <li className="total">
+          <span>Net payable</span>
+          <b>{formatRupee(row.total)}</b>
+        </li>
+      </ul>
 
-      <div className={`breakdown ${open ? "open" : ""}`}>
-        <ul className="fees">
-          <li>
-            <span>Base price (menu)</span>
-            <b>{formatRupee(row.menuPrice)}</b>
-          </li>
-          <li>
-            <span>True dine-in price</span>
-            <b>{formatRupee(row.dineInPrice)}</b>
-          </li>
-          <li className="good">
-            <span>
-              Coupon <code>{offer.coupon.code}</code>
-            </span>
-            <b>{row.couponDiscount > 0 ? `−${formatRupee(row.couponDiscount)}` : "—"}</b>
-          </li>
-          <li className="good">
-            <span>
-              Membership
-              {row.membershipApplied && (
-                <em className="mini">
-                  {offer.membership?.key === "swiggyOne"
-                    ? "One"
-                    : offer.membership?.key === "zomatoGold"
-                      ? "Gold"
-                      : "Cheesy"}
-                </em>
-              )}
-            </span>
-            <b>
-              {row.membershipDiscount > 0
-                ? `−${formatRupee(row.membershipDiscount)}`
-                : offer.membership
-                  ? "—"
-                  : "N/A"}
-            </b>
-          </li>
-          <li>
-            <span>Delivery fee</span>
-            <b>
-              {row.freeDeliveryApplied ? (
-                <>
-                  <s>{formatRupee(Math.round(offer.deliveryFee))}</s> <span className="free">FREE</span>
-                </>
-              ) : (
-                formatRupee(row.deliveryFee)
-              )}
-            </b>
-          </li>
-          <li>
-            <span>Packaging</span>
-            <b>{formatRupee(row.packagingFee)}</b>
-          </li>
-          <li>
-            <span>Platform fee</span>
-            <b>{formatRupee(row.platformFee)}</b>
-          </li>
-          <li>
-            <span>GST ({offer.gstRate}%)</span>
-            <b>{formatRupee(row.gst)}</b>
-          </li>
-          {row.surge > 0 && (
-            <li className="bad">
-              <span>{offer.surge?.label}</span>
-              <b>+{formatRupee(row.surge)}</b>
-            </li>
-          )}
-          <li className="total">
-            <span>Net payable</span>
-            <b>{formatRupee(row.total)}</b>
-          </li>
-        </ul>
+      <div className="value-score">
+        <div className="value-head">
+          <span>Value score</span>
+          <b>{valuePct}/100</b>
+        </div>
+        <div className="value-track">
+          <span className="value-fill" style={{ width: `${valuePct}%` }} />
+        </div>
       </div>
 
       <div className="eta-block">

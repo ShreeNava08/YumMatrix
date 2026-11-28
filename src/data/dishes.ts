@@ -60,7 +60,7 @@ export const DISHES: Dish[] = [
       },
       direct: {
         platform: "direct",
-        restaurant: "Domino's Pizza App · Cheesy Rewards",
+        restaurant: "Domino's Pizza App · EatClub",
         menuPrice: 129,
         dineInPrice: 129,
         deliveryFee: 25,
@@ -69,7 +69,7 @@ export const DISHES: Dish[] = [
         gstRate: 5,
         coupon: { code: "DIRECT15", kind: "percent", value: 15, maxDiscount: 75 },
         membership: {
-          key: "cheesyRewards",
+          key: "eatClub",
           freeDelivery: false,
           extraDiscount: { kind: "percent", value: 20, max: 150 },
         },

@@ -1,6 +1,6 @@
 export type PlatformId = "swiggy" | "zomato" | "direct" | "ondc";
 
-export type MembershipKey = "swiggyOne" | "zomatoGold" | "cheesyRewards";
+export type MembershipKey = "swiggyOne" | "zomatoGold" | "eatClub";
 
 export type Memberships = Record<MembershipKey, boolean>;
 
@@ -99,7 +99,7 @@ export const MEMBERSHIP_META: {
   sub: string;
   tint: string;
 }[] = [
-  { key: "swiggyOne", label: "Swiggy One", sub: "Free delivery + extra off", tint: "#FF6A2B" },
+  { key: "swiggyOne", label: "Swiggy One", sub: "Free delivery + extra off", tint: "#FF5A1F" },
   { key: "zomatoGold", label: "Zomato Gold", sub: "Free delivery + 10% off", tint: "#E23744" },
-  { key: "cheesyRewards", label: "Domino's Cheesy Rewards", sub: "20% off up to ₹150", tint: "#3B82F6" },
+  { key: "eatClub", label: "EatClub", sub: "20% off up to ₹150", tint: "#7C3AED" },
 ];

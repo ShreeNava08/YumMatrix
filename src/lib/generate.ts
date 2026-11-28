@@ -194,7 +194,7 @@ export function generateDish(name: string): Dish {
             }
           : isDirect && (category.emoji === "🍕" || brand.includes("Domino"))
             ? {
-                key: "cheesyRewards" as const,
+                key: "eatClub" as const,
                 freeDelivery: false,
                 extraDiscount: { kind: "percent" as const, value: 20, max: 150 },
               }
