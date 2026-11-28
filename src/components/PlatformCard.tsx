@@ -63,7 +63,13 @@ export function PlatformCard({
           <span className="price-label">Net payable</span>
           <strong className="price-value">{formatRupee(total)}</strong>
           <span className="price-was">
-            <s>{formatRupee(row.menuPrice)}</s> menu base
+            {row.total < row.menuPrice ? (
+              <>
+                <s>{formatRupee(row.menuPrice)}</s> menu base
+              </>
+            ) : (
+              <>menu base {formatRupee(row.menuPrice)}</>
+            )}
           </span>
         </div>
         <div className="price-save">

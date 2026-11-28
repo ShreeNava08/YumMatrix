@@ -68,6 +68,7 @@ export interface PriceBreakdown {
   platformFee: number;
   gst: number;
   surge: number;
+  surgeLabel: string | null;
   total: number;
   membershipApplied: boolean;
   freeDeliveryApplied: boolean;

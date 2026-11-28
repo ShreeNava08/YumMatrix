@@ -68,6 +68,7 @@ export function priceOffer(
     platformFee: offer.platformFee,
     gst,
     surge,
+    surgeLabel: offer.surge?.label ?? null,
     total,
     membershipApplied: membershipOn,
     freeDeliveryApplied,

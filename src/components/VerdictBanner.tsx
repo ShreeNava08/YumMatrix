@@ -27,12 +27,10 @@ export function VerdictBanner({
   const advisor = surgeRow
     ? {
         tone: "danger" as const,
-        title: `${surgeRow.platform === "zomato" ? "Rain" : "Surge"} surge active on ${labelOf(
-          surgeRow.platform,
-        )}`,
+        title: `${surgeRow.surgeLabel ?? "Surge active"} on ${labelOf(surgeRow.platform)}`,
         line: `+${formatRupee(surgeRow.surge)} added right now. Order ${
           labelOf(cheapestRow.platform)
-        } instead to save ${formatRupee(worst.total - cheapestRow.total)}.`,
+        } now to save ${formatRupee(worst.total - cheapestRow.total)}.`,
       }
     : {
         tone: "calm" as const,
