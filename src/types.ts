@@ -74,6 +74,7 @@ export interface PriceBreakdown {
   freeDeliveryApplied: boolean;
   etaMinutes: number;
   load: KitchenLoad;
+  rating: number;
   valueScore: number;
 }
 

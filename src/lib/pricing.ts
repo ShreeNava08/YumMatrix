@@ -74,6 +74,7 @@ export function priceOffer(
     freeDeliveryApplied,
     etaMinutes: Math.round(offer.etaMinutes * areaFactor),
     load: offer.load,
+    rating: offer.rating,
     valueScore,
   };
 }
@@ -105,13 +106,13 @@ export function bestValue(rows: PriceBreakdown[]): PriceBreakdown {
   return rows.reduce((best, row) => (row.valueScore < best.valueScore ? row : best));
 }
 
-export type SortMode = "cheapest" | "fastest" | "value";
+export type SortMode = "cheapest" | "fastest" | "quality";
 
 export function sortRows(rows: PriceBreakdown[], mode: SortMode): PriceBreakdown[] {
   const copy = [...rows];
   if (mode === "cheapest") return copy.sort((a, b) => a.total - b.total);
   if (mode === "fastest") return copy.sort((a, b) => a.etaMinutes - b.etaMinutes);
-  return copy.sort((a, b) => a.valueScore - b.valueScore);
+  return copy.sort((a, b) => b.rating - a.rating || a.total - b.total);
 }
 
 /**

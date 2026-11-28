@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import App from "../src/App";
 import { DISHES } from "../src/data/dishes";
 import { priceDish, cheapest, fastest, splitCartSavings, sortRows } from "../src/lib/pricing";
+import { generateDish, locationProfile } from "../src/lib/generate";
 import type { Memberships } from "../src/types";
 
 const none: Memberships = { swiggyOne: false, zomatoGold: false, cheesyRewards: false };
@@ -50,24 +51,60 @@ const sortedFast = sortRows(base, "fastest");
 check("Fastest sort ascending", sortedFast.every((r, i) => i === 0 || sortedFast[i - 1].etaMinutes <= r.etaMinutes));
 const sortedCheap = sortRows(base, "cheapest");
 check("Cheapest sort ascending", sortedCheap.every((r, i) => i === 0 || sortedCheap[i - 1].total <= r.total));
+const sortedQuality = sortRows(base, "quality");
+check("Quality sort descending", sortedQuality.every((r, i) => i === 0 || sortedQuality[i - 1].rating >= r.rating));
 
 const farArea = priceDish(pizza, none, 1.25);
-check("Whitefield raises delivery fee", farArea.find((r) => r.platform === "swiggy")!.deliveryFee > swiggyBase.deliveryFee);
+check("Farther area raises delivery fee", farArea.find((r) => r.platform === "swiggy")!.deliveryFee > swiggyBase.deliveryFee);
+
+/* custom dish generation */
+const cold = generateDish("Cold Coffee");
+check("Cold Coffee gets 4 offers", Object.keys(cold.offers).length === 4);
+check("Cold Coffee is a cafe item", cold.emoji === "☕");
+check("Cold Coffee repeats deterministically", JSON.stringify(generateDish("Cold Coffee")) === JSON.stringify(cold));
+const pbm = generateDish("Paneer Butter Masala");
+check("Paneer Butter Masala is a curry", pbm.emoji === "🍛");
+check("Different dishes differ", pbm.offers.swiggy.menuPrice !== cold.offers.swiggy.menuPrice);
+check("Custom names are preserved", pbm.name === "Paneer Butter Masala");
+check(
+  "Generated direct offer has no markup",
+  priceDish(pbm, none).find((r) => r.platform === "direct")!.markupPct === 0,
+);
+check(
+  "Generated aggregators are marked up",
+  priceDish(pbm, none).filter((r) => r.platform !== "direct").every((r) => r.markupPct >= 0),
+);
+const burger = generateDish("Burger");
+check("Burger is fast food", burger.emoji === "🍔");
+
+/* location profiles */
+const hsr = locationProfile("HSR Layout, Bengaluru");
+const wf = locationProfile("Whitefield, Bengaluru");
+check("Location label kept", hsr.label === "HSR Layout, Bengaluru");
+check("Location factors differ", hsr.factor !== wf.factor);
+check("Location factors in range", [hsr, wf].every((p) => p.factor >= 0.9 && p.factor <= 1.35));
+check("Surge amount positive", [hsr, wf].every((p) => p.surgeAmount >= 15 && p.surgeAmount <= 45));
+check("Empty location falls back", locationProfile("   ").label === "HSR Layout, Bengaluru");
 
 const html = renderToStaticMarkup(<App />);
 for (const needle of [
   "Smart Order Verdict",
+  "Detect Current Location",
   "HSR Layout, Bengaluru",
+  "Search any dish",
   "Menu Markup +",
-  "Margherita Pizza",
+  "BEST DEAL",
+  "Fee breakdown",
+  "Lowest Final Price",
+  "Fastest Delivery",
+  "Highest Quality Score",
   "Order Best Deal",
   "Swiggy One",
   "Zomato Gold",
-  "Domino&#x27;s Cheesy Rewards",
   "Split Cart Savings",
   "Peak Rush",
   "Spill-Proof",
-  "Net payable",
+  "Final net payable",
 ]) {
   check(`render contains "${needle}"`, html.includes(needle));
 }

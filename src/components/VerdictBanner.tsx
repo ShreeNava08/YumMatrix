@@ -10,6 +10,7 @@ interface VerdictBannerProps {
   cheapestRow: PriceBreakdown;
   fastestRow: PriceBreakdown;
   membershipTip?: { label: string; saving: number } | null;
+  location: string;
 }
 
 export function VerdictBanner({
@@ -17,6 +18,7 @@ export function VerdictBanner({
   cheapestRow,
   fastestRow,
   membershipTip,
+  location,
 }: VerdictBannerProps) {
   const worst = rows.reduce((a, b) => (a.total > b.total ? a : b));
   const saving = worst.total - cheapestRow.total;
@@ -59,7 +61,7 @@ export function VerdictBanner({
           {cheapestRow.etaMinutes} min.
         </p>
         <span className="verdict-live">
-          <span className="pulse" /> Live · recalculated
+          <span className="pulse" /> Live · {location.split(",")[0]}
         </span>
       </div>
 

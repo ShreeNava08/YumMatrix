@@ -14,27 +14,26 @@ import {
   splitCartSavings,
 } from "./lib/pricing";
 import type { SortMode } from "./lib/pricing";
+import { locationProfile } from "./lib/generate";
 import { PLATFORM_META } from "./types";
-import type { Memberships, MembershipKey } from "./types";
+import type { Dish, Memberships, MembershipKey } from "./types";
 import { useFlip } from "./lib/flip";
 
-const AREAS = [
-  { name: "HSR Layout, Bengaluru", factor: 1 },
-  { name: "Koramangala, Bengaluru", factor: 1.08 },
-  { name: "Indiranagar, Bengaluru", factor: 1.12 },
-  { name: "Jayanagar, Bengaluru", factor: 1.05 },
-  { name: "Whitefield, Bengaluru", factor: 1.25 },
-];
+const DEFAULT_LOCATION = "HSR Layout, Bengaluru";
+const GPS_FALLBACK = "27th Main, HSR Layout, Bengaluru";
 
 const SORT_OPTIONS: { id: SortMode; label: string; hint: string }[] = [
-  { id: "cheapest", label: "Cheapest first", hint: "Net payable" },
-  { id: "fastest", label: "Fastest first", hint: "Live ETA" },
-  { id: "value", label: "Best value", hint: "Price + ETA + rating" },
+  { id: "cheapest", label: "Lowest Final Price", hint: "Net payable after fees" },
+  { id: "fastest", label: "Fastest Delivery", hint: "Live ETA" },
+  { id: "quality", label: "Highest Quality Score", hint: "Ratings and packaging" },
 ];
 
+export type GpsState = "idle" | "locating" | "detected" | "fallback";
+
 export default function App() {
-  const [area, setArea] = useState(AREAS[0].name);
-  const [dishId, setDishId] = useState(DISHES[0].id);
+  const [location, setLocation] = useState(DEFAULT_LOCATION);
+  const [gpsState, setGpsState] = useState<GpsState>("idle");
+  const [dish, setDish] = useState<Dish>(DISHES[0]);
   const [memberships, setMemberships] = useState<Memberships>({
     swiggyOne: false,
     zomatoGold: false,
@@ -45,12 +44,27 @@ export default function App() {
   const [ordersPerMonth, setOrdersPerMonth] = useState(12);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const dish = DISHES.find((item) => item.id === dishId) ?? DISHES[0];
-  const areaFactor = AREAS.find((item) => item.name === area)?.factor ?? 1;
+  const profile = useMemo(() => locationProfile(location), [location]);
+
+  const effectiveDish = useMemo<Dish>(() => {
+    const zomato = dish.offers.zomato;
+    return {
+      ...dish,
+      offers: {
+        ...dish.offers,
+        zomato: {
+          ...zomato,
+          surge: profile.surgeActive
+            ? { label: profile.surgeLabel, amount: profile.surgeAmount }
+            : undefined,
+        },
+      },
+    };
+  }, [dish, profile]);
 
   const rows = useMemo(
-    () => priceDish(dish, memberships, areaFactor),
-    [dish, memberships, areaFactor],
+    () => priceDish(effectiveDish, memberships, profile.factor),
+    [effectiveDish, memberships, profile.factor],
   );
   const cheapestRow = useMemo(() => cheapest(rows), [rows]);
   const fastestRow = useMemo(() => fastest(rows), [rows]);
@@ -62,7 +76,7 @@ export default function App() {
   );
   const split = useMemo(() => splitCartSavings(rows), [rows]);
 
-  useFlip(gridRef, `${sortMode}-${dish.id}-${area}`);
+  useFlip(gridRef, `${sortMode}-${dish.id}-${location}`);
 
   const membershipTip = useMemo(() => {
     const options: { key: MembershipKey; label: string }[] = [
@@ -73,33 +87,60 @@ export default function App() {
     let best: { label: string; saving: number } | null = null;
     options.forEach((option) => {
       if (memberships[option.key]) return;
-      const trial = priceDish(dish, { ...memberships, [option.key]: true }, areaFactor);
+      const trial = priceDish(effectiveDish, { ...memberships, [option.key]: true }, profile.factor);
       const saving = cheapestRow.total - cheapest(trial).total;
       if (saving > 0 && (!best || saving > best.saving)) {
         best = { label: option.label, saving };
       }
     });
     return best;
-  }, [dish, memberships, areaFactor, cheapestRow.total]);
+  }, [effectiveDish, memberships, profile.factor, cheapestRow.total]);
 
   const toggleMembership = (key: MembershipKey) =>
     setMemberships((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const selectDish = (id: string) => setDishId(id);
+  const handleLocationChange = (value: string) => {
+    setLocation(value);
+    setGpsState("idle");
+  };
+
+  const detectLocation = () => {
+    const fallback = () => {
+      setLocation(GPS_FALLBACK);
+      setGpsState("fallback");
+    };
+    if (!("geolocation" in navigator)) {
+      fallback();
+      return;
+    }
+    setGpsState("locating");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setLocation(
+          `Detected · ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E, Bengaluru`,
+        );
+        setGpsState("detected");
+      },
+      fallback,
+      { timeout: 6000, maximumAge: 60000 },
+    );
+  };
 
   const cheapestUrl =
-    dish.offers[cheapestRow.platform]?.url ?? "https://www.swiggy.com/";
+    effectiveDish.offers[cheapestRow.platform]?.url ?? "https://www.swiggy.com/";
 
   return (
     <div className="shell">
       <div className="ambient" aria-hidden="true" />
       <TopBar
-        areas={AREAS.map((item) => item.name)}
-        area={area}
-        onAreaChange={setArea}
-        dishes={DISHES}
+        location={location}
+        gpsState={gpsState}
+        onLocationChange={handleLocationChange}
+        onDetectLocation={detectLocation}
+        presets={DISHES}
         dish={dish}
-        onDishSelect={selectDish}
+        onDishSelect={setDish}
         memberships={memberships}
         onToggleMembership={toggleMembership}
       />
@@ -122,15 +163,11 @@ export default function App() {
             </div>
             <div>
               <span>Menu markup</span>
-              <strong>
-                +{Math.max(...rows.map((row) => row.markupPct))}%
-              </strong>
+              <strong>+{Math.max(...rows.map((row) => row.markupPct))}%</strong>
             </div>
             <div>
               <span>Spread between deals</span>
-              <strong>
-                ₹{worstTotal - Math.min(...rows.map((row) => row.total))}
-              </strong>
+              <strong>₹{worstTotal - Math.min(...rows.map((row) => row.total))}</strong>
             </div>
           </div>
         </section>
@@ -140,15 +177,17 @@ export default function App() {
           cheapestRow={cheapestRow}
           fastestRow={fastestRow}
           membershipTip={membershipTip}
+          location={profile.label}
         />
 
         <div className="grid-toolbar">
-          <div className="sort">
-            <span className="sort-label">Sort</span>
+          <div className="sort" role="tablist" aria-label="Sort platforms">
             {SORT_OPTIONS.map((option) => (
               <button
                 key={option.id}
                 type="button"
+                role="tab"
+                aria-selected={sortMode === option.id}
                 className={sortMode === option.id ? "active" : ""}
                 onClick={() => setSortMode(option.id)}
                 title={option.hint}
@@ -158,14 +197,15 @@ export default function App() {
             ))}
           </div>
           <span className="toolbar-note">
-            {PLATFORM_META.length} platforms · prices include GST · sample snapshot for {area.split(",")[0]}
+            {PLATFORM_META.length} platforms · prices include GST · ETAs scaled for{" "}
+            {profile.label.split(",")[0]}
           </span>
         </div>
 
         <div className="grid" ref={gridRef}>
           {sorted.map((row, index) => {
             const meta = PLATFORM_META.find((item) => item.id === row.platform);
-            const offer = dish.offers[row.platform];
+            const offer = effectiveDish.offers[row.platform];
             if (!meta) return null;
             return (
               <PlatformCard
@@ -196,7 +236,7 @@ export default function App() {
 
         <footer className="foot">
           <span>
-            CraveCheck · HSR Layout pilot · pricing snapshot modelled on Swiggy, Zomato, brand apps
+            CraveCheck · {profile.label} · pricing snapshot modelled on Swiggy, Zomato, brand apps
             and ONDC/Magicpin listings.
           </span>
           <span>Demo data for evaluation · not affiliated with the platforms shown.</span>
