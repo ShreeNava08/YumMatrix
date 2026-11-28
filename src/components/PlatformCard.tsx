@@ -1,6 +1,7 @@
 import type { PlatformMeta, PlatformOffer, PriceBreakdown } from "../types";
 import { formatRupee } from "../lib/pricing";
 import { useAnimatedNumber } from "../lib/flip";
+import { copyText } from "../lib/clipboard";
 
 interface PlatformCardProps {
   meta: PlatformMeta;
@@ -12,6 +13,9 @@ interface PlatformCardProps {
   isBestValue: boolean;
   worstTotal: number;
   valuePct: number;
+  shareText?: string;
+  onOrder: () => void;
+  onCopied: () => void;
 }
 
 export function PlatformCard({
@@ -24,12 +28,21 @@ export function PlatformCard({
   isBestValue,
   worstTotal,
   valuePct,
+  shareText,
+  onOrder,
+  onCopied,
 }: PlatformCardProps) {
   const total = useAnimatedNumber(row.total);
   const markup = row.markupPct;
   const inflated = markup >= 5;
   const savings = worstTotal - row.total;
   const isBest = isCheapest || isBestValue;
+
+  const handleShare = async () => {
+    if (!shareText) return;
+    const ok = await copyText(shareText);
+    if (ok) onCopied();
+  };
 
   return (
     <article
@@ -161,7 +174,19 @@ export function PlatformCard({
         <span>{offer.packaging}</span>
       </div>
 
-      <a className={`order-btn ${isBest ? "primary" : ""}`} href={offer.url} target="_blank" rel="noreferrer">
+      {shareText && (
+        <button type="button" className="share-btn" onClick={handleShare}>
+          <span aria-hidden="true">📲</span> Copy Deal to Share
+        </button>
+      )}
+
+      <a
+        className={`order-btn ${isBest ? "primary" : ""}`}
+        href={offer.url}
+        target="_blank"
+        rel="noreferrer"
+        onClick={onOrder}
+      >
         Order Best Deal <span aria-hidden="true">→</span>
       </a>
     </article>

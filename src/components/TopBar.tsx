@@ -3,6 +3,7 @@ import type { Dish, Memberships } from "../types";
 import { MEMBERSHIP_META } from "../types";
 import { generateDish } from "../lib/generate";
 import { QUICK_PICKS } from "../data/catalog";
+import { formatRupee } from "../lib/pricing";
 import type { GpsState } from "../App";
 
 interface TopBarProps {
@@ -17,6 +18,7 @@ interface TopBarProps {
   onToggleMembership: (key: keyof Memberships) => void;
   online: boolean;
   active: boolean;
+  savedToday: number;
 }
 
 export function BrandMark() {
@@ -51,6 +53,7 @@ export function TopBar({
   onToggleMembership,
   online,
   active,
+  savedToday,
 }: TopBarProps) {
   const [query, setQuery] = useState("");
   const [openSearch, setOpenSearch] = useState(false);
@@ -237,28 +240,35 @@ export function TopBar({
           )}
         </div>
 
-        <div className="membership-row">
-          {MEMBERSHIP_META.map((membership) => {
-            const on = memberships[membership.key];
-            return (
-              <button
-                key={membership.key}
-                type="button"
-                className={`membership ${on ? "on" : ""}`}
-                style={{ ["--tint" as string]: membership.tint }}
-                onClick={() => onToggleMembership(membership.key)}
-                aria-pressed={on}
-                title={membership.sub}
-              >
-                <span className="switch" aria-hidden="true">
-                  <span className="knob" />
-                </span>
-                <span className="membership-text">
-                  <strong>{membership.label}</strong>
-                </span>
-              </button>
-            );
-          })}
+        <div className="nav-right">
+          <span className="saved-pill" key={savedToday}>
+            <span aria-hidden="true">💰</span>
+            <strong>{formatRupee(savedToday)}</strong>
+            Saved by users today
+          </span>
+          <div className="membership-row">
+            {MEMBERSHIP_META.map((membership) => {
+              const on = memberships[membership.key];
+              return (
+                <button
+                  key={membership.key}
+                  type="button"
+                  className={`membership ${on ? "on" : ""}`}
+                  style={{ ["--tint" as string]: membership.tint }}
+                  onClick={() => onToggleMembership(membership.key)}
+                  aria-pressed={on}
+                  title={membership.sub}
+                >
+                  <span className="switch" aria-hidden="true">
+                    <span className="knob" />
+                  </span>
+                  <span className="membership-text">
+                    <strong>{membership.label}</strong>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

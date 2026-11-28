@@ -14,6 +14,7 @@ import {
   sortRows,
   splitCartSavings,
   valueScorePct,
+  formatRupee,
 } from "./lib/pricing";
 import type { SortMode } from "./lib/pricing";
 import { locationProfile } from "./lib/generate";
@@ -48,6 +49,8 @@ export default function App() {
   const [flash, setFlash] = useState<Flash>(null);
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [active, setActive] = useState(false);
+  const [savedToday, setSavedToday] = useState(1450);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const profile = useMemo(() => locationProfile(location), [location]);
@@ -84,6 +87,12 @@ export default function App() {
     const timer = window.setTimeout(() => setFlash(null), 3400);
     return () => window.clearTimeout(timer);
   }, [flash]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const membershipsOn = memberships.swiggyOne || memberships.zomatoGold || memberships.eatClub;
   const ambientMode = flash ?? (membershipsOn ? "mint" : "warm");
@@ -162,6 +171,26 @@ export default function App() {
   const cheapestUrl =
     effectiveDish.offers[cheapestRow.platform]?.url ?? "https://www.swiggy.com/";
 
+  const shareText = useMemo(() => {
+    const label =
+      PLATFORM_META.find((item) => item.id === cheapestRow.platform)?.label ?? cheapestRow.platform;
+    const save = worstTotal - cheapestRow.total;
+    const coupon = effectiveDish.offers[cheapestRow.platform]?.coupon.code ?? "";
+    return [
+      `*YumMatrix* — ${dish.name} in ${profile.label}`,
+      `🏆 ${label}: ${formatRupee(cheapestRow.total)} final payable${save > 0 ? ` · save ${formatRupee(save)}` : ""}`,
+      `Coupon ${coupon} · ETA ${cheapestRow.etaMinutes} min · ${cheapestRow.rating.toFixed(1)}★`,
+      `Menu markup +${Math.max(...rows.map((row) => row.markupPct))}% on aggregators — YumMatrix compares all 4.`,
+      `Compare yours: https://cravecheck-vxfdoaiz.manus.space`,
+    ].join("\n");
+  }, [cheapestRow, dish.name, effectiveDish, profile.label, rows, worstTotal]);
+
+  const handleOrder = (saving: number) => {
+    setSavedToday((prev) => prev + Math.max(Math.round(saving), 10));
+  };
+
+  const handleCopied = () => setToast({ id: Date.now(), text: "Deal Copied!" });
+
   return (
     <div className="shell">
       <div className={`ambient ambient-${ambientMode}`} aria-hidden="true">
@@ -182,6 +211,7 @@ export default function App() {
         onToggleMembership={toggleMembership}
         online={online}
         active={active}
+        savedToday={savedToday}
       />
 
       <main>
@@ -257,6 +287,9 @@ export default function App() {
                 isBestValue={row.platform === bestValueRow.platform}
                 worstTotal={worstTotal}
                 valuePct={valueScorePct(rows, row)}
+                shareText={row.platform === cheapestRow.platform ? shareText : undefined}
+                onOrder={() => handleOrder(worstTotal - row.total)}
+                onCopied={handleCopied}
               />
             );
           })}
@@ -281,6 +314,15 @@ export default function App() {
           <span>Demo data for evaluation · not affiliated with the platforms shown.</span>
         </footer>
       </main>
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite" key={toast.id}>
+          <span className="toast-tick" aria-hidden="true">
+            ✓
+          </span>
+          {toast.text}
+        </div>
+      )}
     </div>
   );
 }

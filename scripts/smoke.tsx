@@ -128,6 +128,9 @@ for (const needle of [
   "EatClub",
   "Split Cart Savings",
   "All 16 dishes",
+  "Saved by users today",
+  "₹1,450",
+  "Copy Deal to Share",
 ]) {
   check(`render contains "${needle}"`, html.includes(needle));
 }

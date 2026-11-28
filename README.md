@@ -22,6 +22,8 @@ membership toggles, live ETA and kitchen load, plus quality, portion and packagi
 - Cart optimizer with a Single Order / Split Cart toggle, orders-per-month slider and monthly and
   yearly savings.
 - "Order Best Deal" links on every card and in the optimizer.
+- Live "₹ saved by users today" header badge that ticks up on every order click, and a "Copy Deal to
+  Share" button on the winning card that copies a WhatsApp-ready summary with a green confirmation toast.
 
 ## Development
 
