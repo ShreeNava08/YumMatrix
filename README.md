@@ -12,7 +12,8 @@ membership toggles, live ETA and kitchen load, plus quality, portion and packagi
 - Light "premium consumer-tech" design (Stripe/Apple inspired): warm porcelain base, soft ambient
   gradient blobs that shift as you interact, floating top nav and a pulsing live-engine status pill.
 - Unified location + dish search pill with free-text locations, a GPS "Detect current location" button
-  and unlimited custom dish search alongside four presets.
+  and a browsable 16-dish catalog (shown on focus, filtered live, keyboard navigable) plus a universal
+  fallback generator that prices any typed dish instead of showing an empty state.
 - Swiggy One / Zomato Gold / EatClub membership toggles that instantly reprice every platform.
 - Executive summary bento strip: best overall deal, fastest delivery, fake discount alert.
 - Spacious four-card comparison grid with markup badges, fee breakdowns, value score bars, ETA and
@@ -37,6 +38,7 @@ src/
   App.tsx                  state, derived pricing, layout composition
   types.ts                 platform, membership and pricing types
   data/dishes.ts           simulated HSR Layout pricing snapshots per dish
+  data/catalog.ts          browsable 16-dish catalog (4 curated + 12 generated)
   lib/pricing.ts           fee, coupon, membership and split-cart calculations
   lib/generate.ts          seeded generator for custom dishes and locations
   lib/flip.ts              FLIP reorder animation and animated rupee counter

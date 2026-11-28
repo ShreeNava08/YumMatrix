@@ -3,6 +3,7 @@ import App from "../src/App";
 import { DISHES } from "../src/data/dishes";
 import { priceDish, cheapest, fastest, splitCartSavings, sortRows } from "../src/lib/pricing";
 import { generateDish, locationProfile } from "../src/lib/generate";
+import { CATALOG } from "../src/data/catalog";
 import type { Memberships } from "../src/types";
 
 const none: Memberships = { swiggyOne: false, zomatoGold: false, eatClub: false };
@@ -77,6 +78,24 @@ check(
 const burger = generateDish("Burger");
 check("Burger is fast food", burger.emoji === "🍔");
 
+/* browsable catalog and universal fallback */
+check("Catalog has 15+ dishes", CATALOG.length >= 15, `${CATALOG.length} dishes`);
+check("Catalog ids are unique", new Set(CATALOG.map((d) => d.id)).size === CATALOG.length);
+for (const name of ["Idli", "Egg Rice", "Ghee Roast Masala Dosa", "Hyderabadi Chicken Biryani", "Veg Momos", "Vada Pav", "Filter Coffee"]) {
+  check(`Catalog contains ${name}`, CATALOG.some((d) => d.name.toLowerCase().includes(name.toLowerCase())));
+}
+const idliRows = priceDish(generateDish("Idli"), none);
+const idliMenu = Math.min(...idliRows.map((r) => r.menuPrice));
+check("Idli priced in Indian range", idliMenu >= 60 && idliMenu <= 180, `₹${idliMenu}`);
+const eggRiceRows = priceDish(generateDish("Egg Rice"), none);
+const eggMenu = Math.min(...eggRiceRows.map((r) => r.menuPrice));
+check("Egg Rice priced in Indian range", eggMenu >= 80 && eggMenu <= 200, `₹${eggMenu}`);
+for (const weird of ["Vada Pav", "Misal Pav", "Chole Bhature", "Prawn Ghee Roast", "Dragon Fruit Smoothie Bowl"]) {
+  const rows = priceDish(generateDish(weird), none);
+  check(`Fallback generates 4 rows for "${weird}"`, rows.length === 4 && rows.every((r) => r.total > 0));
+}
+check("Catalog dish carries catalog id", CATALOG.every((d) => !d.id.startsWith("custom:")));
+
 /* location profiles */
 const hsr = locationProfile("HSR Layout, Bengaluru");
 const wf = locationProfile("Whitefield, Bengaluru");
@@ -108,6 +127,7 @@ for (const needle of [
   "Zomato Gold",
   "EatClub",
   "Split Cart Savings",
+  "All 16 dishes",
 ]) {
   check(`render contains "${needle}"`, html.includes(needle));
 }

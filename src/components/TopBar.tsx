@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dish, Memberships } from "../types";
 import { MEMBERSHIP_META } from "../types";
 import { generateDish } from "../lib/generate";
+import { QUICK_PICKS } from "../data/catalog";
 import type { GpsState } from "../App";
 
 interface TopBarProps {
@@ -9,7 +10,7 @@ interface TopBarProps {
   gpsState: GpsState;
   onLocationChange: (value: string) => void;
   onDetectLocation: () => void;
-  presets: Dish[];
+  catalog: Dish[];
   dish: Dish;
   onDishSelect: (dish: Dish) => void;
   memberships: Memberships;
@@ -43,7 +44,7 @@ export function TopBar({
   gpsState,
   onLocationChange,
   onDetectLocation,
-  presets,
+  catalog,
   dish,
   onDishSelect,
   memberships,
@@ -53,7 +54,9 @@ export function TopBar({
 }: TopBarProps) {
   const [query, setQuery] = useState("");
   const [openSearch, setOpenSearch] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
   const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -65,22 +68,38 @@ export function TopBar({
   }, []);
 
   const trimmed = query.trim();
-  const suggestions = presets.filter((item) =>
-    item.name.toLowerCase().includes(trimmed.toLowerCase()),
-  );
+  const matches = useMemo(() => {
+    const needle = trimmed.toLowerCase();
+    if (!needle) return catalog;
+    return catalog.filter(
+      (item) =>
+        item.name.toLowerCase().includes(needle) || item.cuisine.toLowerCase().includes(needle),
+    );
+  }, [catalog, trimmed]);
+
   const isCustom = dish.id.startsWith("custom:");
 
-  const pickPreset = (preset: Dish) => {
-    onDishSelect(preset);
+  const pickDish = (next: Dish) => {
+    onDishSelect(next);
     setQuery("");
+    setHighlight(-1);
     setOpenSearch(false);
   };
 
   const compareCustom = () => {
-    if (trimmed === "") return;
-    onDishSelect(generateDish(trimmed));
+    if (trimmed === "") {
+      setOpenSearch(true);
+      inputRef.current?.focus();
+      return;
+    }
+    pickDish(generateDish(trimmed));
+  };
+
+  const openCatalog = () => {
     setQuery("");
-    setOpenSearch(false);
+    setHighlight(-1);
+    setOpenSearch(true);
+    inputRef.current?.focus();
   };
 
   const gpsLabel =
@@ -135,17 +154,37 @@ export function TopBar({
               <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
             <input
+              ref={inputRef}
               value={query}
-              placeholder={isCustom ? `Showing “${dish.name}” — search another dish` : "Search any dish…"}
+              placeholder={
+                isCustom ? `Showing “${dish.name}” — search another dish` : "Search any dish…"
+              }
               aria-label="Search any dish"
+              role="combobox"
+              aria-expanded={openSearch}
+              aria-controls="dish-options"
+              aria-autocomplete="list"
               onFocus={() => setOpenSearch(true)}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setHighlight(-1);
                 setOpenSearch(true);
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") compareCustom();
-                if (event.key === "Escape") setOpenSearch(false);
+                if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  setOpenSearch(true);
+                  setHighlight((prev) => (prev + 1) % Math.max(matches.length, 1));
+                } else if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setHighlight((prev) => (prev <= 0 ? matches.length - 1 : prev - 1));
+                } else if (event.key === "Enter") {
+                  const highlighted = matches[highlight];
+                  if (highlighted) pickDish(highlighted);
+                  else compareCustom();
+                } else if (event.key === "Escape") {
+                  setOpenSearch(false);
+                }
               }}
             />
             <button type="button" className="search-go" onClick={compareCustom}>
@@ -154,34 +193,47 @@ export function TopBar({
           </div>
 
           {openSearch && (
-            <ul className="dropdown search-dropdown">
+            <div className="dropdown search-dropdown" role="listbox" id="dish-options">
               {trimmed !== "" && (
-                <li>
-                  <button type="button" className="custom-option" onClick={compareCustom}>
-                    <span className="s-emoji">✨</span>
-                    <span>
-                      <strong>Compare “{trimmed}”</strong>
-                      <em>Generate live prices across all 4 platforms</em>
-                    </span>
-                  </button>
-                </li>
+                <button type="button" className="custom-option" onClick={compareCustom}>
+                  <span className="s-emoji">✨</span>
+                  <span>
+                    <strong>Compare “{trimmed}”</strong>
+                    <em>Generate live prices across all 4 platforms</em>
+                  </span>
+                  <span className="enter-hint">↵</span>
+                </button>
               )}
-              {(trimmed === "" ? presets : suggestions).map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => pickPreset(item)}>
-                    <span className="s-emoji">{item.emoji}</span>
-                    <span>
-                      <strong>{item.name}</strong>
-                      <em>{item.cuisine}</em>
-                    </span>
-                    {item.id === dish.id && <span className="tick">✓</span>}
-                  </button>
-                </li>
-              ))}
-              {trimmed !== "" && suggestions.length === 0 && (
-                <li className="empty">No preset match — press Enter to compare “{trimmed}”.</li>
-              )}
-            </ul>
+              <div className="dropdown-head">
+                <span>{trimmed ? `Matching dishes · ${matches.length}` : `All dishes · ${catalog.length}`}</span>
+                <span className="dropdown-note">Click any dish to compare</span>
+              </div>
+              <ul className="dish-options">
+                {matches.map((item, index) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={index === highlight ? "hot" : ""}
+                      onClick={() => pickDish(item)}
+                      onMouseEnter={() => setHighlight(index)}
+                    >
+                      <span className="s-emoji">{item.emoji}</span>
+                      <span>
+                        <strong>{item.name}</strong>
+                        <em>{item.cuisine}</em>
+                      </span>
+                      {item.id === dish.id && <span className="tick">✓</span>}
+                    </button>
+                  </li>
+                ))}
+                {trimmed !== "" && matches.length === 0 && (
+                  <li className="empty">
+                    “{trimmed}” isn’t in the catalog yet — press <b>Enter</b> and YumMatrix will
+                    generate live prices for it.
+                  </li>
+                )}
+              </ul>
+            </div>
           )}
         </div>
 
@@ -213,17 +265,20 @@ export function TopBar({
       <div className="nav-bottom">
         <div className="presets">
           <span className="presets-label">Quick compare</span>
-          {presets.map((item) => (
+          {QUICK_PICKS.map((item) => (
             <button
               key={item.id}
               type="button"
               className={`preset ${item.id === dish.id ? "active" : ""}`}
-              onClick={() => pickPreset(item)}
+              onClick={() => pickDish(item)}
             >
               <span className="preset-emoji">{item.emoji}</span>
               {item.name}
             </button>
           ))}
+          <button type="button" className={`preset preset-more ${openSearch ? "active" : ""}`} onClick={openCatalog}>
+            All {catalog.length} dishes <span aria-hidden="true">▾</span>
+          </button>
           {isCustom && (
             <span className="preset custom-active">
               <span className="preset-emoji">✨</span>

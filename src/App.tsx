@@ -5,6 +5,7 @@ import { PlatformCard } from "./components/PlatformCard";
 import { CartOptimizer } from "./components/CartOptimizer";
 import type { CartMode } from "./components/CartOptimizer";
 import { DISHES } from "./data/dishes";
+import { CATALOG } from "./data/catalog";
 import {
   bestValue,
   cheapest,
@@ -174,7 +175,7 @@ export default function App() {
         gpsState={gpsState}
         onLocationChange={handleLocationChange}
         onDetectLocation={detectLocation}
-        presets={DISHES}
+        catalog={CATALOG}
         dish={dish}
         onDishSelect={handleDishSelect}
         memberships={memberships}

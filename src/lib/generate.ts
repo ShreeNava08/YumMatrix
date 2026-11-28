@@ -65,6 +65,15 @@ interface Category {
 
 const CATEGORIES: Category[] = [
   {
+    keys: ["idli", "vada pav", "pav bhaji", "misal", "chaat", "samosa", "medu vada"],
+    emoji: "🥟",
+    cuisine: "Breakfast · South Indian",
+    brands: ["Brahmin's Coffee Bar", "Vidyarthi Bhavan", "CTR"],
+    min: 69,
+    max: 129,
+    portions: ["2 pc plate", "Generous"],
+  },
+  {
     keys: ["pizza", "margherita", "pepperoni", "calzone"],
     emoji: "🍕",
     cuisine: "8\" Regular · pizza",
@@ -83,12 +92,12 @@ const CATEGORIES: Category[] = [
     portions: ["Generous", "Extra Generous"],
   },
   {
-    keys: ["dosa", "idli", "uttapam", "vada", "upma", "pongal"],
+    keys: ["dosa", "uttapam", "upma", "pongal", "rava"],
     emoji: "🥞",
     cuisine: "Pure ghee · South Indian",
     brands: ["Dosa Camp", "CTR", "Brahmin's Coffee Bar"],
-    min: 89,
-    max: 159,
+    min: 79,
+    max: 149,
     portions: ["Generous", "Standard"],
   },
   {
@@ -108,6 +117,24 @@ const CATEGORIES: Category[] = [
     min: 149,
     max: 269,
     portions: ["Standard", "Generous"],
+  },
+  {
+    keys: ["egg rice", "fried rice", "rice bowl", "egg fried", "jeera rice", "ghee rice"],
+    emoji: "🍚",
+    cuisine: "Wok-tossed · rice bowl",
+    brands: ["Hyderabadi House", "Wok Story", "Box8"],
+    min: 99,
+    max: 179,
+    portions: ["Generous", "Standard"],
+  },
+  {
+    keys: ["momo", "momos", "dumpling", "dimsum"],
+    emoji: "🥟",
+    cuisine: "Steamed · momos",
+    brands: ["Wow! Momo", "Momo Hut", "Kolkata Momos"],
+    min: 89,
+    max: 169,
+    portions: ["8 pc plate", "6 pc plate"],
   },
   {
     keys: ["coffee", "latte", "cappuccino", "espresso", "tea", "chai", "shake", "smoothie", "juice", "cooler", "mojito"],
@@ -160,7 +187,7 @@ const PLATFORM_URLS: Record<PlatformId, string> = {
 const pick = <T,>(rand: () => number, list: T[]): T => list[Math.floor(rand() * list.length)];
 const between = (rand: () => number, min: number, max: number) => min + rand() * (max - min);
 
-export function generateDish(name: string): Dish {
+export function generateDish(name: string, source: "custom" | "catalog" = "custom"): Dish {
   const title = name.trim().replace(/\s+/g, " ");
   const category = categoryFor(title);
   const rand = mulberry32(hashString(title.toLowerCase()));
@@ -226,10 +253,11 @@ export function generateDish(name: string): Dish {
   };
 
   return {
-    id: `custom:${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    id: `${source}:${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     name: title,
     emoji,
-    cuisine: `${category.cuisine} · live comparison`,
+    cuisine:
+      source === "catalog" ? `${category.cuisine} · ${brand}` : `${category.cuisine} · live comparison`,
     accent: "#FF6B00",
     offers: {
       swiggy: build("swiggy"),
