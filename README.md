@@ -114,6 +114,54 @@ npm run typecheck
 | `npm run preview` | Serve the generated `dist/` output locally. |
 | `npm run typecheck` | Run TypeScript project references without emitting files. |
 
+## Deploying the frontend
+
+The repository includes configuration for both major static hosting options. Connect the GitHub repository to the provider for automatic deployments, or use the local helper after installing the provider CLI.
+
+### Vercel
+
+`vercel.json` configures the Vite build, `dist/` output directory, clean URLs, and SPA fallback. From the repository root:
+
+```bash
+vercel login
+vercel --prod
+```
+
+Or use the shared PowerShell helper:
+
+```powershell
+.\scripts\deploy.ps1 -Provider vercel -Production
+```
+
+### Netlify
+
+`netlify.toml` configures the build command, Node version, `dist/` publish directory, SPA fallback, and baseline security headers. From the repository root:
+
+```bash
+netlify login
+netlify deploy --dir dist --prod
+```
+
+Or use the shared PowerShell helper:
+
+```powershell
+.\scripts\deploy.ps1 -Provider netlify -Production
+```
+
+The helper runs `npm ci` and `npm run build` before deploying unless `-SkipBuild` is supplied. For CI, configure the provider's own encrypted token and site/project identifier rather than committing credentials. The current frontend is static and uses simulated data; real provider credentials belong in a server-side API, not in Vite client variables.
+
+## Real API integration
+
+The demo intentionally uses deterministic simulated data. The secure adapter architecture and normalized response contract for approved Swiggy, Zomato, restaurant, or ONDC integrations are documented in [`docs/API-INTEGRATION.md`](docs/API-INTEGRATION.md). The guide covers:
+
+- Server-side provider adapters and secret handling.
+- A normalized comparison response based on `src/types.ts`.
+- Timeouts, partial results, caching, rate limits, and freshness metadata.
+- React client integration through a single `/api/compare` endpoint.
+- Vercel serverless and Netlify Functions deployment considerations.
+
+Copy `.env.example` for local configuration. Never expose provider tokens with a `VITE_` prefix or commit real secret values.
+
 ## How the demo works
 
 1. Choose a dish from the search field or enter a custom dish name.
@@ -153,7 +201,10 @@ The displayed final total is calculated by the pricing utilities in `src/lib/pri
 │   ├── logo.png                 # YumMatrix brand mark
 │   ├── logo-192.png             # App/browser icon asset
 │   └── manus-routes.json        # Project route metadata
+├── docs/
+│   └── API-INTEGRATION.md       # Secure real-provider integration guide
 ├── scripts/
+│   ├── deploy.ps1               # Vercel/Netlify deployment helper
 │   └── smoke.tsx                # SSR rendering and pricing assertions
 ├── src/
 │   ├── components/
